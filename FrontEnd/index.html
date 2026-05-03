@@ -77,6 +77,57 @@
 		</ul>
 	</nav>
 </footer>
+
+<!-- ====== MODALE ====== -->
+<div id="modal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal-wrapper">
+
+    <!-- VUE 1 : Galerie avec suppression -->
+    <div id="modal-gallery-view" class="modal-view">
+      <button class="modal-close" aria-label="Fermer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3>Galerie photo</h3>
+      <div id="modal-gallery" class="modal-gallery"></div>
+      <hr>
+      <button id="open-add-view" class="modal-btn">Ajouter une photo</button>
+    </div>
+
+    <!-- VUE 2 : Formulaire d'ajout -->
+    <div id="modal-add-view" class="modal-view hidden">
+      <button class="modal-back" aria-label="Retour">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+      <button class="modal-close" aria-label="Fermer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3>Ajout photo</h3>
+      <form id="add-photo-form">
+        <div class="upload-zone">
+          <i class="fa-regular fa-image"></i>
+          <label for="image-input" class="upload-label">+ Ajouter photo</label>
+          <input type="file" id="image-input" name="image" accept="image/png, image/jpeg" required hidden>
+          <p>jpg, png : 4mo max</p>
+          <img id="image-preview" class="hidden" alt="Aperçu">
+        </div>
+        <label for="title-input">Titre</label>
+        <input type="text" id="title-input" name="title" required>
+        <label for="category-select">Catégorie</label>
+        <select id="category-select" name="category" required>
+          <option value=""></option>
+        </select>
+        <hr>
+		<p id="add-error-message"></p>
+        <input type="submit" id="submit-btn" value="Valider" disabled>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+
 <script src="./js/script.js" defer></script>
+<script src="./js/modal.js" defer></script>
+
 </body>
 </html>
