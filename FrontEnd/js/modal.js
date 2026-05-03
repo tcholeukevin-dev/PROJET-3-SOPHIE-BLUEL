@@ -3,18 +3,18 @@
  * RÔLE   : Gérer la modale d'administration (mode admin)
  *          - Afficher la galerie en mode édition
  *          - Supprimer un projet
- *          - Ajouter un nouveau projet (avec image + titre + catégorie)
+ *          - Ajouter un nouveau projet (image + titre + catégorie)
  *
  * STRUCTURE DE LA MODALE : 2 vues
- *   ▸ Vue 1 : galerie photo (avec icône poubelle sur chaque image)
- *   ▸ Vue 2 : formulaire d'ajout de photo
+ *   ▸ Vue 1 (modal-gallery-view) : galerie photo + icône poubelle
+ *   ▸ Vue 2 (modal-add-view)     : formulaire d'ajout
  *
  * ORDRE D'EXÉCUTION :
  *   ÉTAPE 1  → Sélectionner les éléments DOM de la modale
  *   ÉTAPE 2  → Ouvrir / fermer la modale
  *   ÉTAPE 3  → Afficher la galerie dans la modale
  *   ÉTAPE 4  → Supprimer un projet (DELETE)
- *   ÉTAPE 5  → Naviguer entre Vue 1 (galerie) et Vue 2 (ajout)
+ *   ÉTAPE 5  → Naviguer entre Vue 1 et Vue 2
  *   ÉTAPE 6  → Charger les catégories dans le <select>
  *   ÉTAPE 7  → Aperçu de l'image sélectionnée
  *   ÉTAPE 8  → Validation du formulaire (activer/désactiver bouton)
@@ -30,23 +30,30 @@
  * ========================================================== */
 const modal = document.getElementById("modal");
 const editButton = document.getElementById("edit-button");
-const closeModalBtn = document.getElementById("close-modal");
+const closeButtons = document.querySelectorAll(".modal-close");
+const backButton = document.querySelector(".modal-back");
+
+// Les 2 vues de la modale
+const galleryView = document.getElementById("modal-gallery-view");
+const addView = document.getElementById("modal-add-view");
 const modalGallery = document.getElementById("modal-gallery");
 
-// Navigation entre les 2 vues
-const view1 = document.getElementById("modal-view-1");
-const view2 = document.getElementById("modal-view-2");
-const addPhotoBtn = document.getElementById("add-photo-btn");
-const backBtn = document.getElementById("back-btn");
+// Bouton pour passer de la Vue 1 à la Vue 2
+const openAddViewBtn = document.getElementById("open-add-view");
 
 // Formulaire d'ajout
 const addForm = document.getElementById("add-photo-form");
-const titleInput = document.getElementById("photo-title");
-const categorySelect = document.getElementById("photo-category");
-const fileInput = document.getElementById("photo-file");
-const previewContainer = document.getElementById("preview-container");
-const uploadZone = document.getElementById("upload-zone");
-const validateBtn = document.getElementById("validate-btn");
+const imageInput = document.getElementById("image-input");
+const titleInput = document.getElementById("title-input");
+const categorySelect = document.getElementById("category-select");
+const imagePreview = document.getElementById("image-preview");
+const submitBtn = document.getElementById("submit-btn");
+const errorMessage = document.getElementById("add-error-message");
+
+// Éléments de la zone d'upload (à cacher quand aperçu affiché)
+const uploadIcon = document.querySelector(".upload-zone i");
+const uploadLabel = document.querySelector(".upload-label");
+const uploadText = document.querySelector(".upload-zone p");
 
 
 /* ==========================================================
@@ -54,19 +61,21 @@ const validateBtn = document.getElementById("validate-btn");
  * ----------------------------------------------------------
  *  2.1 → Clic sur "modifier" → ouverture
  *  2.2 → Clic sur la croix → fermeture
- *  2.3 → Clic sur le fond noir (en dehors du contenu) → fermeture
+ *  2.3 → Clic sur le fond noir → fermeture
  * ========================================================== */
 
 // 2.1 - Ouvrir la modale
 editButton.addEventListener("click", () => {
   modal.classList.remove("hidden");
-  displayModalGallery();   // Charger la galerie à chaque ouverture
+  displayModalGallery();   // Charger la galerie à l'ouverture
 });
 
-// 2.2 - Fermer via la croix
-closeModalBtn.addEventListener("click", closeModal);
+// 2.2 - Fermer via les croix (il y en a une sur chaque vue)
+closeButtons.forEach(btn => {
+  btn.addEventListener("click", closeModal);
+});
 
-// 2.3 - Fermer via clic sur le fond
+// 2.3 - Fermer via clic sur le fond noir
 modal.addEventListener("click", (event) => {
   if (event.target === modal) {
     closeModal();
@@ -76,8 +85,9 @@ modal.addEventListener("click", (event) => {
 // Fonction utilitaire de fermeture (revient toujours à la Vue 1)
 function closeModal() {
   modal.classList.add("hidden");
-  view1.classList.remove("hidden");
-  view2.classList.add("hidden");
+  galleryView.classList.remove("hidden");
+  addView.classList.add("hidden");
+  resetForm();
 }
 
 
@@ -86,8 +96,8 @@ function closeModal() {
  * ----------------------------------------------------------
  *  3.1 → Récupérer les travaux depuis l'API
  *  3.2 → Vider la galerie de la modale
- *  3.3 → Pour chaque travail : créer une figure avec icône poubelle
- *  3.4 → Au clic sur la poubelle → supprimer (ÉTAPE 4)
+ *  3.3 → Pour chaque travail : créer figure + image + poubelle
+ *  3.4 → Au clic sur la poubelle → suppression (ÉTAPE 4)
  * ========================================================== */
 async function displayModalGallery() {
   // 3.1 - Récupérer les travaux
@@ -100,21 +110,21 @@ async function displayModalGallery() {
   // 3.3 - Créer une figure par travail
   works.forEach(work => {
     const figure = document.createElement("figure");
-    figure.classList.add("modal-figure");
 
     const img = document.createElement("img");
     img.src = work.imageUrl;
     img.alt = work.title;
 
     // Icône poubelle pour supprimer
-    const deleteIcon = document.createElement("i");
-    deleteIcon.classList.add("fa-solid", "fa-trash-can", "delete-icon");
+    const deleteBtn = document.createElement("button");
+    deleteBtn.classList.add("delete-icon");
+    deleteBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
 
-    // 3.4 - Attacher la suppression au clic
-    deleteIcon.addEventListener("click", () => deleteWork(work.id));
+    // 3.4 - Au clic → supprimer ce projet
+    deleteBtn.addEventListener("click", () => deleteWork(work.id));
 
     figure.appendChild(img);
-    figure.appendChild(deleteIcon);
+    figure.appendChild(deleteBtn);
     modalGallery.appendChild(figure);
   });
 }
@@ -124,8 +134,8 @@ async function displayModalGallery() {
  * ÉTAPE 4 : SUPPRIMER UN PROJET
  * ----------------------------------------------------------
  *  4.1 → Récupérer le token (obligatoire pour DELETE)
- *  4.2 → Envoyer la requête DELETE à l'API avec l'id du projet
- *  4.3 → Si succès : recharger la galerie modale + galerie principale
+ *  4.2 → Envoyer la requête DELETE à l'API
+ *  4.3 → Si succès : recharger les 2 galeries
  * ========================================================== */
 async function deleteWork(workId) {
   // 4.1 - Récupérer le token
@@ -142,8 +152,8 @@ async function deleteWork(workId) {
 
     // 4.3 - Si suppression OK → mettre à jour les 2 galeries
     if (response.ok) {
-      displayModalGallery();   // galerie de la modale
-      refreshMainGallery();    // galerie de la page d'accueil
+      displayModalGallery();   // Galerie de la modale
+      refreshMainGallery();    // Galerie de la page d'accueil
     } else {
       console.error("Erreur lors de la suppression");
     }
@@ -152,7 +162,7 @@ async function deleteWork(workId) {
   }
 }
 
-// Mini fonction pour recharger la galerie principale après modif
+// Fonction utilitaire : recharger la galerie principale après modif
 async function refreshMainGallery() {
   const response = await fetch("http://localhost:5678/api/works");
   const works = await response.json();
@@ -178,22 +188,22 @@ async function refreshMainGallery() {
 /* ==========================================================
  * ÉTAPE 5 : NAVIGUER ENTRE LES VUES DE LA MODALE
  * ----------------------------------------------------------
- *  5.1 → Bouton "Ajouter une photo" → passer Vue 1 → Vue 2
- *  5.2 → Flèche retour → revenir Vue 2 → Vue 1
+ *  5.1 → Bouton "Ajouter une photo" → Vue 1 → Vue 2
+ *  5.2 → Flèche retour → Vue 2 → Vue 1
  * ========================================================== */
 
 // 5.1 - Aller au formulaire d'ajout
-addPhotoBtn.addEventListener("click", () => {
-  view1.classList.add("hidden");
-  view2.classList.remove("hidden");
-  loadCategories();   // ÉTAPE 6 : charger les catégories du select
+openAddViewBtn.addEventListener("click", () => {
+  galleryView.classList.add("hidden");
+  addView.classList.remove("hidden");
+  loadCategories();   // Charger les catégories du select (ÉTAPE 6)
 });
 
 // 5.2 - Revenir à la galerie
-backBtn.addEventListener("click", () => {
-  view2.classList.add("hidden");
-  view1.classList.remove("hidden");
-  resetForm();        // ÉTAPE 10 : nettoyer le formulaire
+backButton.addEventListener("click", () => {
+  addView.classList.add("hidden");
+  galleryView.classList.remove("hidden");
+  resetForm();        // Nettoyer le formulaire (ÉTAPE 10)
 });
 
 
@@ -201,7 +211,7 @@ backBtn.addEventListener("click", () => {
  * ÉTAPE 6 : CHARGER LES CATÉGORIES DANS LE <SELECT>
  * ----------------------------------------------------------
  *  6.1 → Récupérer les catégories depuis l'API
- *  6.2 → Vider le select et ajouter une option vide
+ *  6.2 → Réinitialiser le select avec une option vide
  *  6.3 → Créer une <option> par catégorie
  * ========================================================== */
 async function loadCategories() {
@@ -227,10 +237,10 @@ async function loadCategories() {
  * ----------------------------------------------------------
  *  7.1 → Détecter le choix d'un fichier (input change)
  *  7.2 → Vérifier le format (jpg/png) et la taille (< 4Mo)
- *  7.3 → Créer un aperçu visuel via URL.createObjectURL
- *  7.4 → Cacher la zone d'upload (icône + bouton + texte)
+ *  7.3 → Créer un aperçu via URL.createObjectURL
+ *  7.4 → Cacher l'icône, le bouton et le texte de la zone d'upload
  * ========================================================== */
-fileInput.addEventListener("change", (event) => {
+imageInput.addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -247,16 +257,14 @@ fileInput.addEventListener("change", (event) => {
     return;
   }
 
-  // 7.3 - Créer l'aperçu
-  const previewImg = document.createElement("img");
-  previewImg.src = URL.createObjectURL(file);
-  previewImg.classList.add("preview-image");
+  // 7.3 - Créer l'aperçu de l'image
+  imagePreview.src = URL.createObjectURL(file);
+  imagePreview.classList.remove("hidden");
 
-  previewContainer.innerHTML = "";
-  previewContainer.appendChild(previewImg);
-
-  // 7.4 - Masquer la zone d'upload initiale
-  uploadZone.classList.add("hidden");
+  // 7.4 - Cacher les éléments de la zone d'upload initiale
+  uploadIcon.classList.add("hidden");
+  uploadLabel.classList.add("hidden");
+  uploadText.classList.add("hidden");
 
   // Vérifier si on peut activer le bouton "Valider"
   checkFormValidity();
@@ -273,16 +281,15 @@ titleInput.addEventListener("input", checkFormValidity);
 categorySelect.addEventListener("change", checkFormValidity);
 
 function checkFormValidity() {
-  const hasFile = fileInput.files.length > 0;
+  const hasFile = imageInput.files.length > 0;
   const hasTitle = titleInput.value.trim() !== "";
   const hasCategory = categorySelect.value !== "";
 
+  // Activer ou désactiver le bouton selon les conditions
   if (hasFile && hasTitle && hasCategory) {
-    validateBtn.disabled = false;
-    validateBtn.classList.add("active");
+    submitBtn.disabled = false;
   } else {
-    validateBtn.disabled = true;
-    validateBtn.classList.remove("active");
+    submitBtn.disabled = true;
   }
 }
 
@@ -294,15 +301,16 @@ function checkFormValidity() {
  *  9.2 → Construire un FormData (image + titre + catégorie)
  *  9.3 → Envoyer la requête POST avec le token
  *  9.4 → Si succès : recharger les galeries + retour Vue 1
+ *  9.5 → Si échec : afficher message d'erreur
  * ========================================================== */
 addForm.addEventListener("submit", async (event) => {
 
   // 9.1 - Empêcher le rechargement
   event.preventDefault();
 
-  // 9.2 - Construire FormData (multipart/form-data obligatoire pour image)
+  // 9.2 - Construire FormData (multipart/form-data pour image)
   const formData = new FormData();
-  formData.append("image", fileInput.files[0]);
+  formData.append("image", imageInput.files[0]);
   formData.append("title", titleInput.value);
   formData.append("category", categorySelect.value);
 
@@ -320,16 +328,20 @@ addForm.addEventListener("submit", async (event) => {
 
     // 9.4 - Si succès : mettre à jour l'affichage
     if (response.ok) {
-      displayModalGallery();    // recharger la modale
-      refreshMainGallery();     // recharger la galerie principale
-      resetForm();              // ÉTAPE 10
-      view2.classList.add("hidden");
-      view1.classList.remove("hidden");
+      displayModalGallery();    // Recharger la modale
+      refreshMainGallery();     // Recharger la galerie principale
+      resetForm();              // Vider le formulaire (ÉTAPE 10)
+      addView.classList.add("hidden");
+      galleryView.classList.remove("hidden");
+      errorMessage.textContent = "";
     } else {
-      alert("Erreur lors de l'ajout du projet.");
+      // 9.5 - Erreur du serveur
+      errorMessage.textContent = "Erreur lors de l'ajout du projet.";
     }
   } catch (error) {
-    console.error("Erreur réseau :", error);
+    // 9.5 - Erreur réseau
+    errorMessage.textContent = "Erreur réseau. Vérifiez votre connexion.";
+    console.error("Erreur :", error);
   }
 });
 
@@ -342,8 +354,19 @@ addForm.addEventListener("submit", async (event) => {
  * ========================================================== */
 function resetForm() {
   addForm.reset();
-  previewContainer.innerHTML = "";
-  uploadZone.classList.remove("hidden");
-  validateBtn.disabled = true;
-  validateBtn.classList.remove("active");
+
+  // Cacher l'aperçu
+  imagePreview.src = "";
+  imagePreview.classList.add("hidden");
+
+  // Réafficher les éléments de la zone d'upload
+  uploadIcon.classList.remove("hidden");
+  uploadLabel.classList.remove("hidden");
+  uploadText.classList.remove("hidden");
+
+  // Désactiver le bouton valider
+  submitBtn.disabled = true;
+
+  // Effacer le message d'erreur
+  errorMessage.textContent = "";
 }

@@ -12,25 +12,39 @@
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-	<div id="edit-mode-banner" class="hidden">
+
+<!-- ==========================================================
+     BANDEAU "MODE ÉDITION"
+     Lié à : script.js → activateAdminMode() (ÉTAPE 6.1)
+     - Caché par défaut (class="hidden")
+     - Affiché si l'utilisateur est connecté (token présent)
+========================================================== -->
+<div id="edit-mode-banner" class="hidden">
   <i class="fa-regular fa-pen-to-square"></i>
   <span>Mode édition</span>
 </div>
+
 <header>
 	<h1>Sophie Bluel <span>Architecte d'intérieur</span></h1>
 	<nav>
 		<ul>
-			<ul>
-  <li><a href="#portfolio">projets</a></li>
-  <li><a href="#contact">contact</a></li>
-  <li><a href="login.html" id="login-logout-link">login</a></li>
-  <li><img src="./assets/icons/instagram.png" alt="Instagram"></li>
-</ul>
-			<li><a href="login.html">login</a></li>
+			<li><a href="#portfolio">projets</a></li>
+			<li><a href="#contact">contact</a></li>
+
+			<!-- ==========================================================
+			     LIEN LOGIN / LOGOUT
+			     Lié à : script.js → activateAdminMode() (ÉTAPE 6.4 et 6.5)
+			     - Affiche "login" par défaut
+			     - Devient "logout" en mode admin
+			     - Au clic en mode admin → supprime le token et recharge
+			========================================================== -->
+			<li><a href="login.html" id="login-logout-link">login</a></li>
+
 			<li><img src="./assets/icons/instagram.png" alt="Instagram"></li>
 		</ul>
 	</nav>
 </header>
+
 <main>
 	<section id="introduction">
 		<figure>
@@ -39,22 +53,47 @@
 		<article>
 			<h2>Designer d'espace</h2>
 			<p>Je raconte votre histoire, je valorise vos idées. Je vous accompagne de la conception à la livraison finale du chantier.</p>
-			<p>Chaque projet sera étudié en commun, de façon à mettre en valeur les volumes, les matières et les couleurs dans le respect de l’esprit des lieux et le choix adapté des matériaux. Le suivi du chantier sera assuré dans le souci du détail, le respect du planning et du budget.</p>
+			<p>Chaque projet sera étudié en commun, de façon à mettre en valeur les volumes, les matières et les couleurs dans le respect de l'esprit des lieux et le choix adapté des matériaux. Le suivi du chantier sera assuré dans le souci du détail, le respect du planning et du budget.</p>
 			<p>En cas de besoin, une équipe pluridisciplinaire peut-être constituée : architecte DPLG, décorateur(trice)</p>
 		</article>
 	</section>
+
 	<section id="portfolio">
-  <div class="portfolio-title">
-    <h2>Mes Projets</h2>
-    <button id="edit-button" class="hidden">
-      <i class="fa-regular fa-pen-to-square"></i>
-      modifier
-    </button>
-  </div>
-  <div class="filters"></div>
-  <div class="gallery">
-  </div>
-</section>
+
+		<!-- ==========================================================
+		     TITRE + BOUTON "MODIFIER"
+		     Lié à : script.js → activateAdminMode() (ÉTAPE 6.2)
+		            modal.js → ouverture de la modale (ÉTAPE 2.1)
+		     - Le bouton est caché par défaut (class="hidden")
+		     - Affiché en mode admin
+		     - Au clic → ouvre la modale
+		========================================================== -->
+		<div class="portfolio-title">
+			<h2>Mes Projets</h2>
+			<button id="edit-button" class="hidden">
+				<i class="fa-regular fa-pen-to-square"></i>
+				modifier
+			</button>
+		</div>
+
+		<!-- ==========================================================
+		     CONTENEUR DES FILTRES
+		     Lié à : script.js → createFilters() (ÉTAPE 4)
+		     - Vide au départ, rempli dynamiquement par le JS
+		     - Caché en mode admin (class="hidden" ajoutée)
+		========================================================== -->
+		<div class="filters"></div>
+
+		<!-- ==========================================================
+		     GALERIE DES PROJETS
+		     Lié à : script.js → displayWorks() (ÉTAPE 3)
+		     - Vide au départ, remplie dynamiquement avec les <figure>
+		     - Mise à jour après ajout/suppression dans la modale
+		========================================================== -->
+		<div class="gallery"></div>
+
+	</section>
+
 	<section id="contact">
 		<h2>Contact</h2>
 		<p>Vous avez un projet ? Discutons-en !</p>
@@ -78,46 +117,100 @@
 	</nav>
 </footer>
 
-<!-- ====== MODALE ====== -->
+<!-- ==========================================================
+     MODALE D'ADMINISTRATION (2 vues)
+     Lié à : modal.js (toutes les étapes)
+     - Cachée par défaut (class="hidden")
+     - Vue 1 (modal-gallery-view) : galerie avec suppression
+     - Vue 2 (modal-add-view) : formulaire d'ajout
+========================================================== -->
 <div id="modal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
   <div class="modal-wrapper">
 
-    <!-- VUE 1 : Galerie avec suppression -->
+    <!-- ==========================================================
+         VUE 1 : GALERIE AVEC SUPPRESSION
+         Lié à : modal.js → displayModalGallery() (ÉTAPE 3)
+                modal.js → suppression au clic poubelle (ÉTAPE 4)
+    ========================================================== -->
     <div id="modal-gallery-view" class="modal-view">
+
+      <!-- Bouton de fermeture - modal.js ÉTAPE 2.2 -->
       <button class="modal-close" aria-label="Fermer">
         <i class="fa-solid fa-xmark"></i>
       </button>
+
       <h3>Galerie photo</h3>
+
+      <!-- Galerie remplie dynamiquement - modal.js ÉTAPE 3 -->
       <div id="modal-gallery" class="modal-gallery"></div>
+
       <hr>
+
+      <!-- Bouton vers Vue 2 - modal.js ÉTAPE 5.1 -->
       <button id="open-add-view" class="modal-btn">Ajouter une photo</button>
     </div>
 
-    <!-- VUE 2 : Formulaire d'ajout -->
+    <!-- ==========================================================
+         VUE 2 : FORMULAIRE D'AJOUT
+         Lié à : modal.js → ÉTAPES 6 (catégories), 7 (aperçu),
+                            8 (validation), 9 (envoi POST)
+    ========================================================== -->
     <div id="modal-add-view" class="modal-view hidden">
+
+      <!-- Flèche retour vers Vue 1 - modal.js ÉTAPE 5.2 -->
       <button class="modal-back" aria-label="Retour">
         <i class="fa-solid fa-arrow-left"></i>
       </button>
+
+      <!-- Bouton de fermeture - modal.js ÉTAPE 2.2 -->
       <button class="modal-close" aria-label="Fermer">
         <i class="fa-solid fa-xmark"></i>
       </button>
+
       <h3>Ajout photo</h3>
+
+      <!-- Formulaire d'ajout - submit géré par modal.js ÉTAPE 9 -->
       <form id="add-photo-form">
+
+        <!-- ==========================================================
+             ZONE D'UPLOAD
+             Lié à : modal.js → aperçu image (ÉTAPE 7)
+        ========================================================== -->
         <div class="upload-zone">
           <i class="fa-regular fa-image"></i>
+
+          <!-- Bouton "+ Ajouter photo" (déclenche l'input file caché) -->
           <label for="image-input" class="upload-label">+ Ajouter photo</label>
-          <input type="file" id="image-input" name="image" accept="image/png, image/jpeg" required hidden>
+
+          <!-- Input file - modal.js ÉTAPE 7 (change → aperçu) -->
+          <input type="file" id="image-input" name="image"
+                 accept="image/png, image/jpeg" required hidden>
+
           <p>jpg, png : 4mo max</p>
+
+          <!-- Aperçu de l'image - modal.js ÉTAPE 7.3 -->
           <img id="image-preview" class="hidden" alt="Aperçu">
         </div>
+
+        <!-- Champ titre - modal.js ÉTAPE 8 (validation temps réel) -->
         <label for="title-input">Titre</label>
         <input type="text" id="title-input" name="title" required>
+
+        <!-- Liste catégories - remplie par modal.js ÉTAPE 6 -->
         <label for="category-select">Catégorie</label>
         <select id="category-select" name="category" required>
           <option value=""></option>
         </select>
+
         <hr>
-		<p id="add-error-message"></p>
+
+        <!-- Message d'erreur en cas de problème lors de l'ajout -->
+        <p id="add-error-message"></p>
+
+        <!-- Bouton valider - activé par modal.js ÉTAPE 8
+             - disabled au départ (gris)
+             - activé quand image + titre + catégorie remplis
+             - submit → envoi POST (ÉTAPE 9) -->
         <input type="submit" id="submit-btn" value="Valider" disabled>
       </form>
     </div>
@@ -125,7 +218,12 @@
   </div>
 </div>
 
-
+<!-- ==========================================================
+     CHARGEMENT DES SCRIPTS JS
+     - defer : exécutés après le parsing du HTML
+     - script.js d'abord (page d'accueil + mode admin)
+     - modal.js ensuite (logique de la modale)
+========================================================== -->
 <script src="./js/script.js" defer></script>
 <script src="./js/modal.js" defer></script>
 
